@@ -54,6 +54,7 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
 }
 
 .start-artwork {
+  position: relative;
   container-type: inline-size;
   min-height: 0;
   overflow: hidden;
@@ -67,6 +68,9 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
   min-width: 100%;
   aspect-ratio: 13643 / 1728;
   object-fit: cover;
+}
+
+.start-artwork img.ready {
   animation: pan-alchemy 42s linear infinite alternate;
 }
 
@@ -76,7 +80,7 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .start-artwork img { animation: none; }
+  .start-artwork img.ready { animation: none; }
 }
 
 .start-content {
@@ -214,6 +218,8 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
 .viewer { position: relative; flex: 1; display: flex; min-width: 0; min-height: 0; background: var(--paper); box-shadow: 1px 1px var(--rule); }
 .viewer > * { flex: 1; min-width: 0; min-height: 0; }
 .viewer-message { display: grid; flex: 1; place-content: center; padding: 1rem; text-align: center; background: #f5f3ee; }
+.start-artwork > .viewer-message,
+.viewer > .viewer-message { position: absolute; inset: 0; z-index: 1; height: auto; min-height: 0; }
 .viewer-footer { display: flex; flex: none; justify-content: space-between; align-items: center; gap: 1rem; min-height: var(--footer-height); color: #514e47; font-size: max(.8125rem, 24 * var(--unit)); }
 .viewer-footer .start-link { font-size: inherit; }
 .viewer-footer p { margin: 0; }

@@ -1,7 +1,6 @@
 <script setup>
 import { computed, nextTick, onMounted, ref, shallowRef, watch } from 'vue'
-import { TemplateManager } from 'glycerine-viewer'
-import artwork from './assets/alchemy-artwork.jpg'
+import { loadPublication, prepareAnnotations } from './manifest.js'
 import { useAnnotationPopup } from './annotation-popup.js'
 import { exhibit, introduction } from './exhibition.js'
 
@@ -11,10 +10,13 @@ const panelTitle = ref(null)
 const navigation = ref(null)
 const viewerRoot = ref(null)
 const glycerine = ref(null)
+const artwork = ref('')
+const artworkLoaded = ref(false)
 const manifest = shallowRef(null)
 const loading = ref(false)
 const loadError = ref(false)
 const viewerLoaded = ref(false)
+const imageError = ref(false)
 const viewerVersion = ref(0)
 const { openPopup, closePopup, dismissOutsidePopup } = useAnnotationPopup(glycerine, viewerRoot)
 
@@ -31,32 +33,28 @@ const sectionManifest = computed(() => activeCanvas.value && {
   items: [activeCanvas.value],
 })
 
-watch(() => selected.value?.id, () => { viewerLoaded.value = false })
+watch([activeCanvas, viewerVersion], ([canvas], _, onCleanup) => {
+  viewerLoaded.value = false
+  imageError.value = false
+  if (!canvas) return
+  // A service may return valid info.json but fail to deliver any image tiles.
+  const timeout = setTimeout(() => {
+    if (!viewerLoaded.value) imageError.value = true
+  }, 30000)
+  onCleanup(() => clearTimeout(timeout))
+})
 
 async function loadManifest() {
-  const url = new URL('./iiif/manifest.json', document.baseURI)
   loading.value = true
   loadError.value = false
+  if (!artwork.value) artworkLoaded.value = false
 
   try {
-    const response = await fetch(url)
-    if (!response.ok) throw new Error(`IIIF request returned ${response.status}`)
-    const data = JSON.parse(await response.text(), (_key, value) => {
-      if (typeof value !== 'string') return value
-      return value.replace(/\.\/(?:images|templates)\/[^\s"'<>]+/g, (asset) => new URL(asset, url).href)
-    })
-    if (!Array.isArray(data.items)) throw new Error('Missing IIIF canvases')
-    const templates = new Set(data.items.flatMap((canvas) =>
-      (canvas.annotations ?? []).flatMap((page) =>
-        (page.items ?? []).map((annotation) => annotation.generator).filter(Boolean),
-      ),
-    ))
-    await Promise.all([...templates].map(async (url) => {
-      if (TemplateManager.hasTemplate(url)) return
-      const template = await fetch(url)
-      if (!template.ok) throw new Error(`IIIF annotation template returned ${template.status}`)
-      TemplateManager.addTemplate({ ...await template.json(), id: url })
-    }))
+    const data = await loadPublication()
+    // Start the panorama download while the annotation metadata loads.
+    const overview = data.items.find(canvas => canvas.id.endsWith('/40996'))
+    artwork.value = overview?.items?.[0]?.items?.[0]?.body?.id ?? ''
+    await prepareAnnotations(data)
     manifest.value = data
   } catch (error) {
     loadError.value = true
@@ -83,11 +81,25 @@ async function returnToStart() {
 }
 
 function resetView() {
-  viewerLoaded.value = false
   viewerVersion.value += 1
 }
 
+function showMissingImage({ target }) {
+  if (!target.matches?.('.gv-annotation-content img')) return
+  const message = document.createElement('p')
+  message.textContent = 'Supporting image unavailable.'
+  target.replaceWith(message)
+}
+
 function sizeArtwork(viewer) {
+  // The viewer emits canvas-loaded before requesting the first tile.
+  const element = viewer.element
+  viewer.addOnceHandler('tile-drawn', () => {
+    if (viewerRoot.value?.contains(element)) viewerLoaded.value = true
+  })
+  viewer.addOnceHandler('open-failed', () => {
+    if (viewerRoot.value?.contains(element)) imageError.value = true
+  })
   // Preserve the white margin from each 1680px-high viewer frame.
   const fraction = selected.value.artHeight / 1680
   viewer.addOnceHandler('open', () => {
@@ -103,7 +115,19 @@ onMounted(loadManifest)
   <Transition name="screen">
     <main v-if="!selected" key="start" class="start-screen">
       <div class="start-artwork">
-        <img :src="artwork" alt="Detail of Alchemy by Brett Whiteley" fetchpriority="high" />
+        <img
+          v-if="artwork"
+          :src="artwork"
+          alt="Detail of Alchemy by Brett Whiteley"
+          fetchpriority="high"
+          :class="{ ready: artworkLoaded }"
+          @load="artworkLoaded = true"
+          @error="artwork = ''"
+        />
+        <div v-if="!artwork || !artworkLoaded" class="viewer-message" role="status">
+          <template v-if="loading || artwork">Loading artwork…</template>
+          <button v-else type="button" class="start-link" @click="loadManifest">Retry artwork</button>
+        </div>
       </div>
       <div class="start-content">
         <div>
@@ -120,7 +144,7 @@ onMounted(loadManifest)
     <main v-else key="exhibit" class="exhibition" @click.capture="dismissOutsidePopup">
       <nav ref="navigation" class="artwork-navigation" aria-label="Alchemy artwork sections">
         <div class="artwork-strip" :style="{ gridTemplateColumns: stripColumns }">
-          <img :src="artwork" alt="" />
+          <img v-if="artwork" :src="artwork" alt="" @error="artwork = ''" />
           <button
             v-for="segment in strip"
             :key="segment.id"
@@ -156,11 +180,18 @@ onMounted(loadManifest)
         </div>
 
         <section class="image-panel" :aria-label="`Interactive artwork, ${selected.panels}`">
-          <div v-if="activeCanvas" ref="viewerRoot" class="viewer" :aria-busy="!viewerLoaded">
+          <div
+            v-if="activeCanvas && !imageError"
+            ref="viewerRoot"
+            class="viewer"
+            :aria-busy="!viewerLoaded"
+            @error.capture="showMissingImage"
+          >
             <GlycerineViewer
               ref="glycerine"
               :key="`${activeCanvas.id}-${viewerVersion}`"
               :manifest="sectionManifest"
+              cross-origin-policy="Anonymous"
               :start-canvas="activeCanvas.id"
               :default-info-panel="false"
               :default-annotation-set-filter="false"
@@ -175,16 +206,16 @@ onMounted(loadManifest)
               :enable-drop-manifest="false"
               annotation-popup-position="topright"
               @osd-initialized="sizeArtwork"
-              @canvas-loaded="viewerLoaded = true"
               @annotation-popup-opened="openPopup"
               @annotation-popup-closed="closePopup"
             />
+            <div v-if="!viewerLoaded" class="viewer-message" role="status">Loading artwork…</div>
           </div>
           <div v-else class="viewer-message" role="status">
             <template v-if="loading">Loading artwork…</template>
-            <template v-else-if="loadError">
+            <template v-else-if="loadError || imageError">
               <p>The artwork could not be loaded.</p>
-              <button type="button" class="start-link" @click="loadManifest">Try again</button>
+              <button type="button" class="start-link" @click="imageError ? resetView() : loadManifest()">Try again</button>
             </template>
             <template v-else>Artwork is unavailable for this section.</template>
           </div>

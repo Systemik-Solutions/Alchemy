@@ -2,7 +2,15 @@
 
 [Open the exhibit](https://systemik-solutions.github.io/Alchemy/) · [Edit the HTML content](https://github.com/Systemik-Solutions/Alchemy/tree/main/src/content) · [Check the latest deployment](https://github.com/Systemik-Solutions/Alchemy/actions/workflows/deploy-pages.yml)
 
-The Vue kiosk follows the start screen and 11 exhibit sections in the 18 December Alchemy wireframe. Vite builds the Vue components, HTML content, CSS and JavaScript into `dist/`. The exhibit uses the local snapshot of the [Glycerine publication](https://iaw.ardc-hdcl-sia-iaw.cloud.edu.au/publications/image-sets/01m8z41ahsatde9nfsewasb9bz).
+The Vue kiosk follows the start screen and 11 exhibit sections in the 18 December Alchemy wireframe. Vite builds the Vue components, HTML content, CSS and JavaScript into `dist/`. The website reads the [Glycerine publication](https://iaw.ardc-hdcl-sia-iaw.cloud.edu.au/publications/image-sets/01m8z41ahsatde9nfsewasb9bz) directly.
+
+## Live artwork and annotations
+
+On each page load, the browser requests the [live IIIF manifest](https://iaw-server.ardc-hdcl-sia-iaw.cloud.edu.au/api/publications/image-sets/01m8z41ahsatde9nfsewasb9bz/manifest), annotation collections and templates. Glycerine serves the opening panorama, navigation image and zoomable panels. Refresh the page to see changes published in Glycerine. No GitHub commit is needed for those changes.
+
+GitHub Pages and the web preview require internet access. Neither includes a saved copy of the publication. If the service is unavailable, the exhibit offers a retry. If only a supporting image fails, the annotation text stays visible.
+
+The image set is configured in `src/publication.js`. The overview uses canvas `40996` and the panel mapping is in `src/exhibition.js`. Update the mapping if a new publication changes canvas IDs.
 
 ## Publish a content change
 
@@ -36,7 +44,7 @@ To enable the browser editor, connect the repository to Pages CMS. It reads `.pa
 
 ## Annotation popups
 
-The kiosk uses Glycerine's own dialog and content. Adjust the card, typography and close button in `src/annotation-popup.css`. The selected outline and final framing are handled in `src/annotation-popup.js`. The zoom timing and path are in `src/annotation-zoom.js`. Dragging, pinching or scrolling on the artwork interrupts the zoom. The kiosk skips the animation when the device requests reduced motion. Two manuscript annotations use the display title “Working Notes” in the kiosk. Untitled entries fall back to “Archival material”. The original IIIF text and images remain in the local snapshot.
+The kiosk uses Glycerine's own dialog and content. Adjust the card, typography and close button in `src/annotation-popup.css`. The selected outline and final framing are handled in `src/annotation-popup.js`. The zoom timing and path are in `src/annotation-zoom.js`. Dragging, pinching or scrolling on the artwork interrupts the zoom. The kiosk skips the animation when the device requests reduced motion. Two manuscript annotations use the display title “Working Notes” in the kiosk. Untitled entries fall back to “Archival material”.
 
 To check the layout, open Panels 7–8 and tap the speech bubble. Scroll inside the card to read the transcript. Tap the X or outside the card, or press Escape, to return to the previous view. The portrait beside the bubble opens a text annotation for William Blake.
 
@@ -44,4 +52,6 @@ To check the layout, open Panels 7–8 and tap the speech bubble. Scroll inside 
 
 Run `npm run package:kiosk` to create a ZIP for the current platform in `release/`. The manual **Build kiosk update** workflow builds archives for Windows x64 and Apple Silicon. Download them from the completed run’s **Artifacts** section. Extract the entire ZIP before starting the app. Keep the Windows executable with the files next to it.
 
-The local IIIF snapshot includes the publication’s full-resolution canvases and 38 annotations. Refresh it with `node scripts/sync-iiif.mjs` while connected. The export shows an unavailable-media message if a linked supporting image cannot be fetched and preserves the original hosted-video link for online viewing. Artwork credit from the publication is © Wendy Whiteley/Copyright Agency. The work is in the collection of the Art Gallery of New South Wales.
+Only the separate Electron build runs `scripts/sync-iiif.mjs`. It needs internet access at build time to collect the publication in `dist/iiif/` for offline playback. It leaves the source tree unchanged. Run `npm run build` to switch `dist/` back to the live web version.
+
+Artwork credit from the publication is © Wendy Whiteley/Copyright Agency. The work is in the collection of the Art Gallery of New South Wales.

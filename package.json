@@ -11,8 +11,9 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "kiosk": "npm run build && node electron/launch.mjs",
-    "package:kiosk": "npm run build && node electron/package.mjs"
+    "build:kiosk": "vite build --mode kiosk && node scripts/sync-iiif.mjs",
+    "kiosk": "npm run build:kiosk && node electron/launch.mjs",
+    "package:kiosk": "npm run build:kiosk && node electron/package.mjs"
   },
   "dependencies": {
     "dompurify": "^3.3.0",

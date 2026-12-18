@@ -6,4 +6,3 @@ release/
 Pages CMS screenshots/
 .env
 .env.*
-public/.iiif-stage-*

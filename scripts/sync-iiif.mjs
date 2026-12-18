@@ -2,12 +2,10 @@ import { createHash } from 'node:crypto';
 import { mkdir, mkdtemp, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { api, manifestUrl, resolveImageUrl } from '../src/publication.js';
 
-const publication = '01m8z41ahsatde9nfsewasb9bz';
-const api = 'https://iaw-server.ardc-hdcl-sia-iaw.cloud.edu.au/api/publications';
-const imageServer = 'https://iaw-image-server.ardc-hdcl-sia-iaw.cloud.edu.au';
-const publicDirectory = fileURLToPath(new URL('../public/', import.meta.url));
-const output = join(publicDirectory, 'iiif');
+const buildDirectory = fileURLToPath(new URL('../dist/', import.meta.url));
+const output = join(buildDirectory, 'iiif');
 
 const imageExtensions = {
   'image/jpeg': '.jpg',
@@ -15,15 +13,6 @@ const imageExtensions = {
   'image/webp': '.webp',
   'image/gif': '.gif',
 };
-
-function sourceUrl(id) {
-  const url = new URL(id.replaceAll('&amp;', '&'));
-  if (url.hostname === 'w3id.org' && url.pathname.startsWith('/iaw/images/')) {
-    return new URL(url.pathname.slice('/iaw'.length), imageServer).href;
-  }
-  if (url.hostname === new URL(imageServer).hostname) url.protocol = 'https:';
-  return url.href;
-}
 
 async function request(url) {
   for (let attempt = 1; ; attempt += 1) {
@@ -42,7 +31,7 @@ async function readJson(url) {
 }
 
 async function saveImage(stage, url, name) {
-  const response = await request(sourceUrl(url));
+  const response = await request(resolveImageUrl(url.replaceAll('&amp;', '&')));
   const contentType = response.headers.get('content-type')?.split(';')[0];
   const extension = imageExtensions[contentType];
   if (!extension) throw new Error(`Expected an image at ${url}, received ${contentType}`);
@@ -125,11 +114,11 @@ async function inlineResources(stage, manifest) {
   return { annotationCount, supportingImages: supportingImages.size, omittedImages: [...omittedImages], videoCount };
 }
 
-await mkdir(publicDirectory, { recursive: true });
-const stage = await mkdtemp(join(publicDirectory, '.iiif-stage-'));
+await mkdir(buildDirectory, { recursive: true });
+const stage = await mkdtemp(join(buildDirectory, '.iiif-stage-'));
 const previous = `${stage}-previous`;
 try {
-  const manifest = await readJson(`${api}/image-sets/${publication}/manifest`);
+  const manifest = await readJson(manifestUrl);
   if (manifest.type !== 'Manifest' || !manifest.items?.length) {
     throw new Error('The Glycerine publication returned no IIIF canvases');
   }
