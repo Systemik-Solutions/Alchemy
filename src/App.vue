@@ -119,8 +119,14 @@ onMounted(() => sections[0].publication.load())
             <span>{{ selected.panels }}</span>
           </template>
         </div>
-        <h1 ref="panelTitle" tabindex="-1">{{ selected.title }}</h1>
-        <div :key="selected.id" class="interpretation-scroll">
+        <h1 id="section-title" ref="panelTitle" tabindex="-1">{{ selected.title }}</h1>
+        <div
+          :key="selected.id"
+          class="interpretation-scroll"
+          role="region"
+          aria-labelledby="section-title"
+          tabindex="0"
+        >
           <div class="interpretation-text" v-html="selected.html"></div>
         </div>
         <ul v-if="selected.showLegend" class="annotation-legend" aria-label="How to explore the artwork">

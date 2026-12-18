@@ -99,19 +99,6 @@
   scrollbar-width: thin;
   overflow-wrap: anywhere;
 }
-/* Hint at the remaining text only when the body can scroll further. */
-@supports (animation-timeline: scroll(self)) {
-  .viewer .p-dialog .p-dialog-content {
-    mask-image: linear-gradient(black calc(100% - 1.6em), transparent);
-    mask-size: 100% calc(100% + 1.6em);
-    animation: more-annotation-content linear both;
-    animation-timeline: scroll(self);
-  }
-  @keyframes more-annotation-content {
-    0%, 90% { mask-position: bottom; }
-    100% { mask-position: top; }
-  }
-}
 .viewer .gv-annotation-content .p-component { font: inherit; }
 .viewer .gv-annotation-content .gv-field:last-child { margin-bottom: 0; }
 .viewer .gv-annotation-content p { margin: 0 0 1em; }

@@ -18,6 +18,8 @@ manifest: "https://iaw.ardc-hdcl-sia-iaw.cloud.edu.au/publications/image-sets/01
 <p>Explore the complete painting from right to left.</p>
 ```
 
+Write as many paragraphs as you need below the comment. Long descriptions scroll within the text panel. Visitors can swipe, use the mouse wheel or focus the panel and use the keyboard.
+
 Each file adds one picture. It shows the first image by default. For a different picture, add one of the following lines inside the comment, above `-->`.
 
 | Optional field | Effect |

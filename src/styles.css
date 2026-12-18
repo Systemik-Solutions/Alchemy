@@ -30,7 +30,8 @@
 * { box-sizing: border-box; }
 body { margin: 0; }
 button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
-button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+button:focus-visible,
+.interpretation-scroll:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; clip-path: inset(50%); overflow: hidden; white-space: nowrap; }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -210,7 +211,30 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
 }
 .interpretation h1:focus { outline: none; }
 
-.interpretation-scroll { flex: 1; width: clamp(86.18%, 23.5rem, 96%); min-height: 0; overflow: auto; scrollbar-width: thin; overscroll-behavior: contain; }
+.interpretation-scroll {
+  flex: 1;
+  width: clamp(86.18%, 23.5rem, 96%);
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+}
+
+/* Hint at the remaining text only when the body can scroll further. */
+@supports (animation-timeline: scroll(self)) {
+  .interpretation-scroll,
+  .viewer .p-dialog .p-dialog-content {
+    mask-image: linear-gradient(black calc(100% - 1.6em), transparent);
+    mask-size: 100% calc(100% + 1.6em);
+    animation: more-content linear both;
+    animation-timeline: scroll(self);
+  }
+  @keyframes more-content {
+    0%, 90% { mask-position: bottom; }
+    100% { mask-position: top; }
+  }
+}
+
 .interpretation-text { font-size: max(.9375rem, 45 * var(--unit)); line-height: calc(70 / 45); overflow-wrap: anywhere; }
 .interpretation-text :is(p, blockquote) { margin: 0 0 1.5556em; }
 .interpretation-text blockquote p:last-child { margin-bottom: 0; }
@@ -252,6 +276,15 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
 .viewer-footer p { margin: 0; }
 .artwork-credit { display: inline-block; margin-inline-start: .7em; }
 
+/* Leave room to read on wide, shallow displays. */
+@media (min-width: 761px) and (min-aspect-ratio: 5/2) {
+  .artwork-navigation { max-height: 36dvh; }
+  .exhibition-toolbar, .exhibition-panel {
+    --unit: calc(100dvh / 2100);
+    --footer-height: max(44px, 129 * var(--unit));
+  }
+}
+
 @media (max-width: 760px) {
   .start-screen { grid-template-rows: 59fr 41fr; }
   .start-content { justify-content: center; flex-direction: column; gap: 1rem; padding: 1rem var(--gutter); }
@@ -260,7 +293,13 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
   .exhibition { min-height: 100dvh; height: auto; }
   .exhibition-panel { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
   .image-panel { grid-area: 2 / 1; }
-  .interpretation-scroll { width: 100%; overflow: visible; }
+  .interpretation-scroll {
+    flex: none;
+    width: 100%;
+    max-height: clamp(10rem, 40dvh, 24rem);
+    /* Let the next swipe reach the artwork once the reader reaches the end. */
+    overscroll-behavior-y: auto;
+  }
   .annotation-legend { margin-bottom: 0; font-size: clamp(.875rem, 4.15cqw, 1.125rem); }
   .viewer, .viewer-message { flex: none; height: min(68vh, 36rem); min-height: 300px; }
 }
