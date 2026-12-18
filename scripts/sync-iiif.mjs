@@ -2,7 +2,8 @@ import { createHash } from 'node:crypto';
 import { mkdir, mkdtemp, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { api, manifestUrl, resolveImageUrl } from '../src/publication.js';
+import { api, glycerineId, resolveImageUrl } from '../src/publication.js';
+import { sections } from './read-sections.mjs';
 
 const buildDirectory = fileURLToPath(new URL('../dist/', import.meta.url));
 const output = join(buildDirectory, 'iiif');
@@ -68,30 +69,31 @@ async function inlineResources(stage, manifest) {
   }
 
   const thumbnail = manifest.thumbnail?.[0];
-  if (thumbnail) {
+  if (thumbnail?.id) {
     thumbnail.id = await saveImage(stage, thumbnail.id, 'overview-thumbnail');
     delete thumbnail.service;
   }
 
-  await Promise.all(manifest.items.map(async (canvas) => {
-    const canvasNumber = canvas.id.split('/').at(-1);
-    const image = canvas.items[0].items[0].body;
-    image.id = await saveImage(stage, image.id, `canvas-${canvasNumber}`);
+  await Promise.all(manifest.items.map(async (canvas, index) => {
+    const image = canvas.items?.[0]?.items?.[0]?.body;
+    if (!image?.id) throw new Error(`Missing painting image on canvas ${canvas.id}`);
+    // Remote canvas IDs can repeat across collections or contain unsafe path characters.
+    image.id = await saveImage(stage, image.id, `canvas-${index + 1}`);
     delete image.service;
 
     for (const page of canvas.annotations ?? []) {
-      const collectionId = page.partOf?.id;
-      if (collectionId) {
+      const collectionId = glycerineId(page.partOf?.id, 'annotation-sets');
+      if (collectionId && !page.partOf.first) {
         if (!collections.has(collectionId)) {
-          collections.set(collectionId, readJson(`${api}/annotation-sets/${collectionId.split('/').at(-1)}`));
+          collections.set(collectionId, readJson(`${api}/annotation-sets/${collectionId}`));
         }
         page.partOf = await collections.get(collectionId);
       }
 
       for (const annotation of page.items ?? []) {
         annotationCount += 1;
-        if (annotation.generator) {
-          const templateId = annotation.generator.split('/').at(-1);
+        const templateId = glycerineId(annotation.generator, 'annotation-template');
+        if (templateId) {
           const templatePath = `templates/${templateId}.json`;
           if (!templates.has(templateId)) {
             const task = readJson(`${api}/annotation-template/${templateId}`)
@@ -102,8 +104,9 @@ async function inlineResources(stage, manifest) {
           annotation.generator = `./${templatePath}`;
         }
 
-        for (const body of annotation.body ?? []) {
-          if (body.type === 'TextualBody' && body.format === 'text/html') {
+        const bodies = Array.isArray(annotation.body) ? annotation.body : [annotation.body];
+        for (const body of bodies) {
+          if (body?.type === 'TextualBody' && body.format === 'text/html') {
             body.value = await localizeMarkup(body.value);
           }
         }
@@ -114,17 +117,32 @@ async function inlineResources(stage, manifest) {
   return { annotationCount, supportingImages: supportingImages.size, omittedImages: [...omittedImages], videoCount };
 }
 
+async function exportPublication(directory, url) {
+  const manifest = await readJson(url);
+  if (manifest.type !== 'Manifest' || !Array.isArray(manifest.items) || !manifest.items.length) {
+    throw new Error(`No IIIF canvases in ${url}`);
+  }
+  await Promise.all(['images', 'templates'].map((name) => mkdir(join(directory, name), { recursive: true })));
+  const report = await inlineResources(directory, manifest);
+  await writeFile(join(directory, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
+  console.log(`Exported ${manifest.items.length} canvases and ${report.annotationCount} annotations.`);
+  console.log(`Bundled ${report.supportingImages - report.omittedImages.length} supporting images.`);
+  if (report.videoCount) console.log(`Converted ${report.videoCount} hosted video embed(s) into source links.`);
+  if (report.omittedImages.length) console.warn('Unavailable supporting images:', report.omittedImages);
+}
+
+// Keep the original manifest at iiif/manifest.json. Each extra publication
+// gets its own folder shared by every section that uses the same URL.
+const publications = new Map(sections.map(({ manifest, directory }) => [manifest, directory]));
 await mkdir(buildDirectory, { recursive: true });
 const stage = await mkdtemp(join(buildDirectory, '.iiif-stage-'));
 const previous = `${stage}-previous`;
 try {
-  const manifest = await readJson(manifestUrl);
-  if (manifest.type !== 'Manifest' || !manifest.items?.length) {
-    throw new Error('The Glycerine publication returned no IIIF canvases');
+  for (const [url, directory] of publications) {
+    if (!/^\d*$/.test(directory)) throw new Error(`Invalid section directory: ${directory}`);
+    await exportPublication(join(stage, directory), url);
   }
-  await Promise.all(['images', 'templates'].map((directory) => mkdir(join(stage, directory))));
-  const report = await inlineResources(stage, manifest);
-  await writeFile(join(stage, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
+
   let hasPrevious = false;
   try {
     await rename(output, previous);
@@ -139,10 +157,6 @@ try {
     throw error;
   }
   if (hasPrevious) await rm(previous, { recursive: true, force: true });
-  console.log(`Exported ${manifest.items.length} canvases and ${report.annotationCount} annotations.`);
-  console.log(`Bundled ${report.supportingImages - report.omittedImages.length} supporting images.`);
-  if (report.videoCount) console.log(`Converted ${report.videoCount} hosted video embed(s) into source links.`);
-  if (report.omittedImages.length) console.warn('Unavailable supporting images:', report.omittedImages);
 } finally {
   await rm(stage, { recursive: true, force: true });
 }

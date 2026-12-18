@@ -1,9 +1,38 @@
+import { shallowReactive } from 'vue'
 import DOMPurify from 'dompurify'
 import { TemplateManager } from 'glycerine-viewer'
-import { api, manifestUrl, resolveImageUrl } from './publication.js'
+import { api, glycerineId, resolveImageUrl } from './publication.js'
+import { canvasFor } from './sections.js'
 
 const offline = import.meta.env.MODE === 'kiosk'
-const source = offline ? new URL('./iiif/manifest.json', document.baseURI) : manifestUrl
+const publications = new Map()
+
+// Several sections can point at the same manifest. Share the request and
+// retry state, while keeping failures in other publications independent.
+export function publicationFor({ manifest, directory }) {
+  if (publications.has(manifest)) return publications.get(manifest)
+  const path = directory ? `${directory}/manifest.json` : 'manifest.json'
+  const source = offline ? new URL(`./iiif/${path}`, document.baseURI) : manifest
+  const publication = shallowReactive({
+    data: null,
+    status: 'idle',
+    async load() {
+      if (publication.status === 'loading' || publication.data) return
+      publication.status = 'loading'
+      try {
+        const data = await loadPublication(source)
+        await prepareAnnotations(data, source)
+        publication.data = data
+        publication.status = 'ready'
+      } catch (error) {
+        publication.status = 'error'
+        console.warn(`Could not load ${source}`, error)
+      }
+    },
+  })
+  publications.set(manifest, publication)
+  return publication
+}
 
 async function readJson(url) {
   const response = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(25000) })
@@ -11,8 +40,8 @@ async function readJson(url) {
   return response.json()
 }
 
-function prepareBody(body) {
-  if (body.type !== 'TextualBody' || body.format !== 'text/html') return
+function prepareBody(body, source) {
+  if (body?.type !== 'TextualBody' || body.format !== 'text/html') return
   const html = DOMPurify.sanitize(body.value, {
     RETURN_DOM: true,
     USE_PROFILES: { html: true },
@@ -33,39 +62,65 @@ function prepareBody(body) {
   body.value = html.innerHTML
 }
 
-export async function loadPublication() {
+export function painting(canvas) {
+  return canvas?.items?.[0]?.items?.[0]?.body
+}
+
+export function thumbnailFor(section) {
+  const manifest = section.publication.data
+  const canvas = canvasFor(section, manifest)
+  const image = painting(canvas)
+  if (!image?.id || offline) return image?.id
+  const thumb = canvas.thumbnail?.[0] ?? (manifest.items.length === 1 ? manifest.thumbnail?.[0] : null)
+  if (thumb?.id) return resolveImageUrl(thumb.id)
+  const service = image.service?.[0]
+  const base = service?.id ?? service?.['@id']
+  // Size the short edge so a landscape painting stays sharp after cropping.
+  const size = image.width > image.height ? ',240' : '300,'
+  return base ? `${base}/full/${size}/0/default.jpg` : image.id
+}
+
+async function loadPublication(source) {
   const manifest = await readJson(source)
   if (manifest.type !== 'Manifest' || !Array.isArray(manifest.items) || !manifest.items.length) {
-    throw new Error('Missing IIIF canvases')
+    throw new Error('Expected a IIIF Presentation 3 manifest with image canvases')
   }
 
-  const images = manifest.items.map(canvas => canvas.items?.[0]?.items?.[0]?.body)
-  for (const image of [...images, ...(manifest.thumbnail ?? [])]) {
+  for (const image of [...manifest.items.map(painting), ...(manifest.thumbnail ?? [])]) {
     if (!image?.id) continue
     image.id = offline ? new URL(image.id, source).href : resolveImageUrl(image.id)
-    for (const service of image.service ?? []) service.id = resolveImageUrl(service.id)
+    for (const service of image.service ?? []) {
+      if (service.id) service.id = resolveImageUrl(service.id)
+      if (service['@id']) service['@id'] = resolveImageUrl(service['@id'])
+    }
   }
 
   return manifest
 }
 
-export async function prepareAnnotations(manifest) {
-  // Several panels reuse the same sets and templates. Resolve each once, in
-  // parallel, before handing a single panel to the viewer.
+async function prepareAnnotations(manifest, source) {
   const pages = manifest.items.flatMap(canvas => canvas.annotations ?? [])
   const collections = new Map()
-  const templates = new Set()
+  const templates = new Map()
   for (const page of pages) {
     const collection = page.partOf
-    if (!offline && collection?.id && !collection.first && !collections.has(collection.id)) {
-      collections.set(collection.id, readJson(`${api}/annotation-sets/${collection.id.split('/').at(-1)}`))
+    const setId = glycerineId(collection?.id, 'annotation-sets')
+    if (!offline && setId && !collection.first && !collections.has(collection.id)) {
+      collections.set(collection.id, readJson(`${api}/annotation-sets/${setId}`))
     }
     for (const annotation of page.items ?? []) {
-      if (annotation.generator) {
-        if (offline) annotation.generator = new URL(annotation.generator, source).href
-        templates.add(annotation.generator)
+      const id = glycerineId(annotation.generator, 'annotation-template')
+      if (offline && typeof annotation.generator === 'string' && annotation.generator.startsWith('./templates/')) {
+        annotation.generator = new URL(annotation.generator, source).href
+        templates.set(annotation.generator, annotation.generator)
+      } else if (id && !offline) {
+        templates.set(annotation.generator, `${api}/annotation-template/${id}`)
+      } else {
+        // A generic IIIF generator describes software, not a Glycerine template.
+        delete annotation.generator
       }
-      for (const body of annotation.body ?? []) prepareBody(body)
+      const bodies = Array.isArray(annotation.body) ? annotation.body : [annotation.body]
+      for (const body of bodies) prepareBody(body, source)
     }
   }
 
@@ -74,9 +129,9 @@ export async function prepareAnnotations(manifest) {
       const collection = collections.get(page.partOf?.id)
       if (collection) page.partOf = await collection
     }),
-    ...Array.from(templates, async id => {
+    ...Array.from(templates, async ([id, url]) => {
       if (TemplateManager.hasTemplate(id)) return
-      const template = await readJson(offline ? id : `${api}/annotation-template/${id.split('/').at(-1)}`)
+      const template = await readJson(url)
       TemplateManager.addTemplate({ ...template, id })
     }),
   ])

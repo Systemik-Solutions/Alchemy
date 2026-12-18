@@ -114,8 +114,8 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
 
 .exhibition { display: flex; flex-direction: column; height: 100dvh; min-height: 540px; }
 .exhibition[inert] { position: fixed; inset: 0; visibility: hidden; pointer-events: none; }
-.artwork-navigation { flex: none; overflow-x: auto; scrollbar-width: thin; }
-.artwork-strip { position: relative; isolation: isolate; overflow: clip; display: grid; min-width: 650px; aspect-ratio: 4346 / 550; background: #b88d48; }
+.artwork-navigation { display: flex; flex: none; overflow-x: auto; scrollbar-width: thin; }
+.artwork-strip { flex: 4346 0 0; position: relative; isolation: isolate; overflow: clip; display: grid; min-width: 650px; aspect-ratio: 4346 / 550; background: #b88d48; }
 .artwork-strip img { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 
 .artwork-segment {
@@ -124,6 +124,33 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
   padding: 0;
   border: 0;
   background: transparent;
+}
+
+/* New pictures continue the right-to-left sequence beside the panorama. */
+.extra-picture {
+  flex: 440 0 0;
+  min-width: 66px;
+  overflow: hidden;
+  background: #e5e4df;
+  font-size: clamp(.75rem, 1vw, 1rem);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.extra-picture span {
+  position: absolute;
+  inset: 50% .4em auto;
+  transform: translateY(-50%);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+.extra-picture img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.extra-picture[aria-current]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: max(5px, 20 * var(--unit)) solid var(--accent);
 }
 
 .artwork-segment:focus-visible { z-index: 1; outline-offset: -4px; }

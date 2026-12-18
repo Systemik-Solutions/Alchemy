@@ -21,12 +21,18 @@ content:
     label: Exhibit segments
     type: collection
     path: src/content
-    filename: "{primary}.html"
+    filename:
+      template: "{primary}.html"
+      field: create
+    create:
+      label: Add a picture section
     format: yaml-frontmatter
     delimiters: ["<!--", "-->"]
     subfolders: false
     exclude: [intro.html]
-    operations: false
+    operations:
+      rename: false
+      delete: false
     fields:
       - name: title
         label: Segment title
@@ -35,7 +41,21 @@ content:
       - name: panels
         label: Panel label
         type: string
-        required: true
+      - name: manifest
+        label: Glycerine image set or IIIF manifest URL
+        type: string
+        description: Paste the public HTTPS link for a new picture. Leave blank to use Alchemy.
+      - name: page
+        label: Image number
+        type: number
+        description: New pictures use the first image by default. Count from 1.
+      - name: canvas
+        label: Canvas ID
+        type: string
+        description: Optional. Use this instead of the image number to select a specific canvas.
+      - name: credit
+        label: Artwork credit
+        type: string
       - name: body
         label: Interpretation
         type: rich-text

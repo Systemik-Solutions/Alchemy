@@ -1,10 +1,11 @@
 <script setup>
 import { nextTick, onMounted, ref, shallowReactive, shallowRef } from 'vue'
-import { loadPublication, prepareAnnotations } from './manifest.js'
+import { publicationFor, thumbnailFor } from './manifest.js'
 import artwork from './assets/alchemy-artwork.jpg'
 import ArtworkViewer from './ArtworkViewer.vue'
 import { dismissOutsidePopup } from './annotation-popup.js'
 import { exhibit, introduction } from './exhibition.js'
+import { canvasFor } from './sections.js'
 
 const atStart = ref(true)
 const selected = shallowRef(null)
@@ -12,32 +13,26 @@ const visited = shallowReactive(new Set())
 const introButton = ref(null)
 const panelTitle = ref(null)
 const navigation = ref(null)
-const manifest = shallowRef(null)
-const loading = ref(false)
-const loadError = ref(false)
-const strip = [...exhibit].reverse()
+const sections = exhibit.map(section => ({
+  ...section,
+  publication: publicationFor(section),
+  get thumbnail() { return thumbnailFor(this) },
+  get showLegend() { return this.alchemy && canvasFor(this, this.publication.data)?.annotations?.length },
+}))
+const strip = sections.filter(section => section.outline).reverse()
+const additions = sections.filter(section => !section.outline).reverse()
 const stripColumns = strip.map((segment) => `${segment.width}fr`).join(' ')
 const introTitle = introduction.title || 'Brett Whiteley’s Alchemy'
 const titleParts = introTitle.match(/^(.*)\s+(\S+)$/)
 
-async function loadManifest() {
-  loading.value = true
-  loadError.value = false
-
-  try {
-    const data = await loadPublication()
-    await prepareAnnotations(data)
-    manifest.value = data
-  } catch (error) {
-    loadError.value = true
-    console.warn('Could not load the Alchemy manifest.', error)
-  } finally {
-    loading.value = false
-  }
-}
-
 async function selectSegment(segment, focusTitle = false) {
   if (!atStart.value && selected.value === segment) return
+  // Fetch other publications for their thumbnails only when entering the exhibit.
+  if (atStart.value) {
+    for (const { publication } of sections) {
+      if (publication.status === 'idle') publication.load()
+    }
+  }
   atStart.value = false
   visited.add(segment)
   selected.value = segment
@@ -54,7 +49,7 @@ async function returnToStart() {
   introButton.value?.focus()
 }
 
-onMounted(loadManifest)
+onMounted(() => sections[0].publication.load())
 </script>
 
 <template>
@@ -69,7 +64,7 @@ onMounted(loadManifest)
           <h1 v-else>{{ introTitle }}</h1>
           <div class="start-description" v-html="introduction.html"></div>
         </div>
-        <button ref="introButton" class="start-button" @click="selectSegment(exhibit[0], true)">
+        <button ref="introButton" class="start-button" @click="selectSegment(sections[0], true)">
           Tap to explore
         </button>
       </div>
@@ -78,6 +73,24 @@ onMounted(loadManifest)
 
   <main v-if="selected" class="exhibition" :inert="atStart" @click.capture="dismissOutsidePopup">
     <nav ref="navigation" class="artwork-navigation" aria-label="Alchemy artwork sections">
+      <button
+        v-for="segment in additions"
+        :key="segment.id"
+        type="button"
+        class="artwork-segment extra-picture"
+        :aria-label="[segment.panels, segment.title].filter(Boolean).join(', ')"
+        :title="segment.title"
+        :aria-current="selected.id === segment.id ? 'true' : undefined"
+        @click="selectSegment(segment)"
+      >
+        <span>{{ segment.title }}</span>
+        <img
+          v-if="segment.thumbnail"
+          :src="segment.thumbnail"
+          alt=""
+          @error="$event.target.hidden = true"
+        />
+      </button>
       <div class="artwork-strip" :style="{ gridTemplateColumns: stripColumns }">
         <img :src="artwork" alt="" />
         <button
@@ -89,7 +102,7 @@ onMounted(loadManifest)
           :aria-current="selected.id === segment.id ? 'true' : undefined"
           @click="selectSegment(segment)"
         />
-        <span aria-hidden="true" class="artwork-selection" :style="selected.outline"></span>
+        <span v-if="selected.outline" aria-hidden="true" class="artwork-selection" :style="selected.outline"></span>
       </div>
     </nav>
 
@@ -101,33 +114,34 @@ onMounted(loadManifest)
       <div class="interpretation" aria-live="polite">
         <div class="section-index">
           <span>{{ selected.id }}</span>
-          <span aria-hidden="true">|</span>
-          <span>{{ selected.panels }}</span>
+          <template v-if="selected.panels">
+            <span aria-hidden="true">|</span>
+            <span>{{ selected.panels }}</span>
+          </template>
         </div>
         <h1 ref="panelTitle" tabindex="-1">{{ selected.title }}</h1>
         <div :key="selected.id" class="interpretation-scroll">
           <div class="interpretation-text" v-html="selected.html"></div>
         </div>
-        <ul class="annotation-legend" aria-label="How to explore the artwork">
+        <ul v-if="selected.showLegend" class="annotation-legend" aria-label="How to explore the artwork">
           <li>Tap <span class="inspirations">red</span> outlines for Brett’s artistic inspirations&nbsp;→</li>
           <li>Tap <span class="archival">green</span> outlines for his notes and quotes&nbsp;→</li>
         </ul>
       </div>
 
-      <template v-if="manifest">
+      <template v-for="segment in visited" :key="segment.id">
         <ArtworkViewer
-          v-for="segment in visited"
-          :key="segment.canvas"
+          v-if="segment.publication.data"
           :segment="segment"
-          :manifest="manifest"
+          :manifest="segment.publication.data"
           :inert="segment !== selected"
         />
       </template>
-      <div v-else class="viewer-message" role="status">
-        <template v-if="loading">Loading artwork…</template>
-        <template v-else-if="loadError">
+      <div v-if="!selected.publication.data" class="viewer-message" role="status">
+        <template v-if="selected.publication.status !== 'error'">Loading artwork…</template>
+        <template v-else>
           <p>The artwork could not be loaded.</p>
-          <button type="button" class="start-link" @click="loadManifest">Try again</button>
+          <button type="button" class="start-link" @click="selected.publication.load()">Try again</button>
         </template>
       </div>
     </div>

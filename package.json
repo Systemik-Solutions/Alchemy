@@ -9,7 +9,8 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "test": "node --test",
+    "build": "node scripts/read-sections.mjs && vite build",
     "preview": "vite preview",
     "build:kiosk": "vite build --mode kiosk && node scripts/sync-iiif.mjs",
     "kiosk": "npm run build:kiosk && node electron/launch.mjs",
