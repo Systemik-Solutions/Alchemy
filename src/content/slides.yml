@@ -1,0 +1,33 @@
+# The Alchemy slides share this URL. A slide can supply its own manifest below.
+defaultManifest: "https://iaw-server.ardc-hdcl-sia-iaw.cloud.edu.au/api/publications/image-sets/01m8z41ahsatde9nfsewasb9bz/manifest"
+
+# Files are in this folder. A new slide appears when its HTML file exists.
+# The start screen uses intro.html and the bundled panorama.
+slides:
+  - file: 01.html
+    canvas: "40985"
+  - file: 02.html
+    canvas: "43126"
+  - file: 03.html
+    canvas: "40987"
+  - file: 04.html
+    canvas: "40988"
+  - file: 05.html
+    canvas: "40989"
+  - file: 06.html
+    canvas: "40990"
+  - file: 07.html
+    canvas: "40991"
+  - file: 08.html
+    canvas: "40992"
+  - file: 09.html
+    canvas: "40993"
+  - file: 10.html
+    canvas: "40994"
+  - file: 11.html
+    canvas: "40995"
+
+  # Add the next slide here. Remove the comment marks and paste your URL.
+  # - file: 12.html
+  #   manifest: "https://example.org/manifest.json"
+  #   page: 1

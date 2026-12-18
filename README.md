@@ -6,34 +6,40 @@ The Vue kiosk follows the start screen and 11 exhibit sections in the 18 Decembe
 
 ## Add a picture section
 
-1. [Create a file in src/content](https://github.com/Systemik-Solutions/Alchemy/new/main/src/content). Use the next number, starting with `12.html`, then `13.html` and so on.
-2. Copy the [example file](examples/section.html) below. Change the title, paste your public Glycerine image-set link or an HTTPS IIIF Presentation 3 manifest URL, and write the HTML below the comment.
-3. Commit to `main`. [GitHub Actions](https://github.com/Systemik-Solutions/Alchemy/actions/workflows/deploy-pages.yml) publishes the section automatically. Refresh the exhibit and choose **Tap to explore**. The new thumbnail appears to the left of the panorama, continuing the right-to-left sequence.
+### 1. Add the picture to the slide list
+
+[Edit `src/content/slides.yml`](https://github.com/Systemik-Solutions/Alchemy/edit/main/src/content/slides.yml). Append a row under `slides`, keeping the same indentation as the other rows. Replace the example link with your public Glycerine image-set link or HTTPS IIIF Presentation 3 manifest URL. Commit to `main`.
+
+```yaml
+  - file: 12.html
+    manifest: "https://example.org/manifest.json"
+    page: 1
+```
+
+The 11 original slides share the Alchemy URL in `defaultManifest`. Omit `manifest` to reuse it. For instance, to show the complete Alchemy painting as slide 12, the entire new row can be `  - file: 12.html`. Alchemy’s first image is the overview.
+
+- `page` counts from 1 in the manifest. The first image is used by default.
+- To pick a canvas by its ID, replace `page` with a line such as `canvas: "40990"`. A full canvas URL also works.
+- The slide’s number comes from its position in the list. Keep the original 11 rows in place and append new ones for the right-to-left sequence.
+
+You can save the list first. A slide waits for its matching HTML file before appearing in the exhibit. The build log identifies pending files. HTML files outside the list do not create slides. The separate start screen uses `intro.html`.
+
+### 2. Create the matching HTML file
+
+[Create a file in src/content](https://github.com/Systemik-Solutions/Alchemy/new/main/src/content). Use the exact filename from the list, for example `12.html`. Copy the [HTML template](examples/section.html) and edit the title and text.
 
 ```html
 <!--
 title: "Alchemy in full"
-manifest: "https://iaw.ardc-hdcl-sia-iaw.cloud.edu.au/publications/image-sets/01m8z41ahsatde9nfsewasb9bz"
 -->
 <p>Explore the complete painting from right to left.</p>
 ```
 
-Write as many paragraphs as you need below the comment. Long descriptions scroll within the text panel. Visitors can swipe, use the mouse wheel or focus the panel and use the keyboard.
+Optional fields in the HTML comment include `panels: "Panel 10"` for a label and `credit: "Artist and collection"` for the credit below the picture. Put the image link and image selection in `slides.yml` only. Write as many paragraphs as you need below the comment. Long descriptions scroll within the text panel.
 
-Each file adds one picture. It shows the first image by default. For a different picture, add one of the following lines inside the comment, above `-->`.
+Commit the HTML to `main`. [GitHub Actions](https://github.com/Systemik-Solutions/Alchemy/actions/workflows/deploy-pages.yml) publishes the slide automatically. Refresh the exhibit and choose **Tap to explore**. The new thumbnail appears to the left of the panorama.
 
-| Optional field | Effect |
-| --- | --- |
-| `page: 2` | Use the second image in the manifest. Counting starts at 1. |
-| `canvas: "40990"` | Select by full canvas URL or its final ID. Use this in place of `page`. |
-| `panels: "Panel 10"` | Display a label beside the section number. |
-| `credit: "Artist and collection"` | Show a credit under the picture. Include the appropriate credit for a different work. |
-
-For another view of the existing Alchemy publication, you can omit `manifest` and specify just `page` or `canvas`. Alchemy’s first image is the overview. Image order in the manifest differs from the exhibition numbering.
-
-Use a public image manifest with a single painting image on the chosen canvas. The manifest and image servers must allow browser requests from GitHub Pages. A failed publication can be retried independently. The build checks the HTML header syntax, URL and section numbers. It leaves live requests to the browser.
-
-If you use Pages CMS, choose **Exhibit segments → Add a picture section**. Enter the same fields in the form. A title-based filename also works and gets a section number after the numbered files.
+In Pages CMS, save the new row under **Slide list** first. Then use **Exhibit segments → Create slide HTML** and enter the matching filename.
 
 ## Live artwork and annotations
 
@@ -43,7 +49,7 @@ Each section opens a Glycerine viewer on first visit. Switching sections or choo
 
 The interactive sections require internet access on GitHub Pages and in the web preview. Neither includes a saved copy of the publication. If the service is unavailable, the exhibit offers a retry. If only a supporting image fails, the annotation text stays visible.
 
-The default image set is configured in `src/publication.js`. The original panorama’s 11 touch areas and canvas IDs are in `src/sections.js`. New picture sections only need an HTML file. Replace the bundled panorama separately if the overview artwork changes.
+All slide filenames, image sources and canvas IDs are configured in [slides.yml](src/content/slides.yml). Each selected canvas should contain one painting image. The manifest and image servers must allow requests from GitHub Pages. Replace the bundled panorama separately if the overview artwork changes.
 
 ## Publish a content change
 
@@ -73,7 +79,7 @@ Edit `src/content/intro.html` for the start screen and the other files in `src/c
 
 The opening screen displays the title and “Tap to explore”. Its introductory paragraph uses `class="visually-hidden"` so screen readers can read it. Remove that class to show the paragraph on screen. The artwork selection borders and initial image sizes are defined in `src/sections.js` using the dimensions of the Figma frames.
 
-To enable the browser editor, connect the repository to Pages CMS. It reads `.pages.yml` to expose the start screen and each segment. When a CMS edit reaches `main`, the same publishing workflow updates the public site.
+To enable the browser editor, connect the repository to Pages CMS. It reads `.pages.yml` to expose the slide list, start screen and each segment. When a CMS edit reaches `main`, the same publishing workflow updates the public site.
 
 ## Annotation popups
 

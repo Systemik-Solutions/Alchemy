@@ -5,7 +5,7 @@ import artwork from './assets/alchemy-artwork.jpg'
 import ArtworkViewer from './ArtworkViewer.vue'
 import { dismissOutsidePopup } from './annotation-popup.js'
 import { exhibit, introduction } from './exhibition.js'
-import { canvasFor } from './sections.js'
+import { canvasFor, stripColumns } from './sections.js'
 
 const atStart = ref(true)
 const selected = shallowRef(null)
@@ -21,7 +21,6 @@ const sections = exhibit.map(section => ({
 }))
 const strip = sections.filter(section => section.outline).reverse()
 const additions = sections.filter(section => !section.outline).reverse()
-const stripColumns = strip.map((segment) => `${segment.width}fr`).join(' ')
 const introTitle = introduction.title || 'Brett Whiteley’s Alchemy'
 const titleParts = introTitle.match(/^(.*)\s+(\S+)$/)
 
@@ -96,6 +95,7 @@ onMounted(() => sections[0].publication.load())
         <button
           v-for="segment in strip"
           :key="segment.id"
+          :style="{ gridColumn: segment.column, gridRow: 1 }"
           type="button"
           class="artwork-segment"
           :aria-label="`${segment.panels}, ${segment.title}`"

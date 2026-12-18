@@ -1,4 +1,46 @@
 content:
+  - name: slide-list
+    label: Slide list
+    type: file
+    path: src/content/slides.yml
+    format: yaml
+    operations: false
+    fields:
+      - name: defaultManifest
+        label: Default manifest URL
+        type: string
+        required: true
+        description: Slides use this image set unless you provide a different link below.
+      - name: slides
+        label: Slides
+        type: object
+        description: Save the slide here first. Then create the matching HTML file in Exhibit segments.
+        list:
+          min: 1
+          collapsible:
+            collapsed: true
+            summary: "{file}"
+        fields:
+          - name: file
+            label: HTML filename
+            type: string
+            required: true
+            description: Enter a filename such as 12.html. Use exactly the same name when creating the HTML file.
+          - name: manifest
+            label: Glycerine image set or IIIF manifest URL
+            type: string
+            description: Leave blank to use the default manifest.
+          - name: page
+            label: Image number
+            type: number
+            options:
+              min: 1
+            description: Count from 1. Leave blank to use the first image or a canvas ID.
+          - name: canvas
+            label: Canvas ID
+            type: string
+            description: Use this instead of the image number to select a specific canvas.
+
   - name: introduction
     label: Start screen
     type: file
@@ -25,11 +67,11 @@ content:
       template: "{primary}.html"
       field: create
     create:
-      label: Add a picture section
+      label: Create slide HTML
     format: yaml-frontmatter
     delimiters: ["<!--", "-->"]
     subfolders: false
-    exclude: [intro.html]
+    exclude: [intro.html, slides.yml]
     operations:
       rename: false
       delete: false
@@ -41,18 +83,6 @@ content:
       - name: panels
         label: Panel label
         type: string
-      - name: manifest
-        label: Glycerine image set or IIIF manifest URL
-        type: string
-        description: Paste the public HTTPS link for a new picture. Leave blank to use Alchemy.
-      - name: page
-        label: Image number
-        type: number
-        description: New pictures use the first image by default. Count from 1.
-      - name: canvas
-        label: Canvas ID
-        type: string
-        description: Optional. Use this instead of the image number to select a specific canvas.
       - name: credit
         label: Artwork credit
         type: string
