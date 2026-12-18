@@ -33,17 +33,17 @@ function selectionRegion(viewer, bounds, dialog) {
   )
 }
 
+export function dismissOutsidePopup(event) {
+  const dialog = event.currentTarget.querySelector('.image-panel:not([inert]) .p-dialog[role="dialog"]')
+  if (dialog && !dialog.contains(event.target)) {
+    dialog.querySelector('.p-dialog-header-close')?.click()
+  }
+}
+
 export function useAnnotationPopup(glycerine, root) {
   let active
   let zoom
   const popup = () => root.value?.querySelector('.p-dialog[role="dialog"]')
-
-  function dismissOutsidePopup(event) {
-    const dialog = popup()
-    if (dialog && !dialog.contains(event.target)) {
-      dialog.querySelector('.p-dialog-header-close')?.click()
-    }
-  }
 
   function clearPopup() {
     zoom?.stop()
@@ -115,5 +115,5 @@ export function useAnnotationPopup(glycerine, root) {
 
   watch(glycerine, clearPopup)
   onBeforeUnmount(clearPopup)
-  return { openPopup, closePopup, dismissOutsidePopup }
+  return { openPopup, closePopup, clearPopup }
 }

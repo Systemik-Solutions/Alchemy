@@ -68,9 +68,6 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
   min-width: 100%;
   aspect-ratio: 13643 / 1728;
   object-fit: cover;
-}
-
-.start-artwork img.ready {
   animation: pan-alchemy 42s linear infinite alternate;
 }
 
@@ -80,7 +77,7 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .start-artwork img.ready { animation: none; }
+  .start-artwork img { animation: none; }
 }
 
 .start-content {
@@ -116,6 +113,7 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
 }
 
 .exhibition { display: flex; flex-direction: column; height: 100dvh; min-height: 540px; }
+.exhibition[inert] { position: fixed; inset: 0; visibility: hidden; pointer-events: none; }
 .artwork-navigation { flex: none; overflow-x: auto; scrollbar-width: thin; }
 .artwork-strip { position: relative; isolation: isolate; overflow: clip; display: grid; min-width: 650px; aspect-ratio: 4346 / 550; background: #b88d48; }
 .artwork-strip img { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; object-fit: cover; }
@@ -214,11 +212,13 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
   .interpretation-text { font-size: .875rem; }
 }
 
-.image-panel { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+/* Keep inactive canvases at full size. A zero-size viewer recalculates
+   its zoom and can request another set of IIIF tiles when shown again. */
+.image-panel[inert] { visibility: hidden; pointer-events: none; }
+.image-panel { grid-area: 1 / 2; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .viewer { position: relative; flex: 1; display: flex; min-width: 0; min-height: 0; background: var(--paper); box-shadow: 1px 1px var(--rule); }
 .viewer > * { flex: 1; min-width: 0; min-height: 0; }
 .viewer-message { display: grid; flex: 1; place-content: center; padding: 1rem; text-align: center; background: #f5f3ee; }
-.start-artwork > .viewer-message,
 .viewer > .viewer-message { position: absolute; inset: 0; z-index: 1; height: auto; min-height: 0; }
 .viewer-footer { display: flex; flex: none; justify-content: space-between; align-items: center; gap: 1rem; min-height: var(--footer-height); color: #514e47; font-size: max(.8125rem, 24 * var(--unit)); }
 .viewer-footer .start-link { font-size: inherit; }
@@ -232,6 +232,7 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
   .start-button { margin-top: 0; }
   .exhibition { min-height: 100dvh; height: auto; }
   .exhibition-panel { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+  .image-panel { grid-area: 2 / 1; }
   .interpretation-scroll { width: 100%; overflow: visible; }
   .annotation-legend { margin-bottom: 0; font-size: clamp(.875rem, 4.15cqw, 1.125rem); }
   .viewer, .viewer-message { flex: none; height: min(68vh, 36rem); min-height: 300px; }

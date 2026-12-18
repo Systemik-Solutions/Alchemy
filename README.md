@@ -6,11 +6,13 @@ The Vue kiosk follows the start screen and 11 exhibit sections in the 18 Decembe
 
 ## Live artwork and annotations
 
-On each page load, the browser requests the [live IIIF manifest](https://iaw-server.ardc-hdcl-sia-iaw.cloud.edu.au/api/publications/image-sets/01m8z41ahsatde9nfsewasb9bz/manifest), annotation collections and templates. Glycerine serves the opening panorama, navigation image and zoomable panels. Refresh the page to see changes published in Glycerine. No GitHub commit is needed for those changes.
+The start screen and navigation strip use the bundled panorama in `src/assets/alchemy-artwork.jpg`. The start screen can play its 42-second pan while the browser fetches the [live IIIF manifest](https://iaw-server.ardc-hdcl-sia-iaw.cloud.edu.au/api/publications/image-sets/01m8z41ahsatde9nfsewasb9bz/manifest), annotation collections and templates in the background.
 
-GitHub Pages and the web preview require internet access. Neither includes a saved copy of the publication. If the service is unavailable, the exhibit offers a retry. If only a supporting image fails, the annotation text stays visible.
+Each section opens a Glycerine viewer on first visit. Switching sections or choosing **Back to start** keeps those viewers in memory, including their zoom and position. **Reset view** restores the original framing of the current section. Panning or zooming into new areas can request more image tiles. Refresh the browser to clear the viewers and pick up changes published in Glycerine.
 
-The image set is configured in `src/publication.js`. The overview uses canvas `40996` and the panel mapping is in `src/exhibition.js`. Update the mapping if a new publication changes canvas IDs.
+The interactive sections require internet access on GitHub Pages and in the web preview. Neither includes a saved copy of the publication. If the service is unavailable, the exhibit offers a retry. If only a supporting image fails, the annotation text stays visible.
+
+The image set is configured in `src/publication.js`. Update the panel mapping in `src/exhibition.js` if a new publication changes canvas IDs. Replace the bundled panorama separately if the overview artwork changes.
 
 ## Publish a content change
 
