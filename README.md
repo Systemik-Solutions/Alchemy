@@ -1,6 +1,17 @@
 # Alchemy kiosk
 
+[Open the exhibit](https://systemik-solutions.github.io/Alchemy/) · [Edit the HTML content](https://github.com/Systemik-Solutions/Alchemy/tree/main/src/content) · [Check the latest deployment](https://github.com/Systemik-Solutions/Alchemy/actions/workflows/deploy-pages.yml)
+
 The Vue kiosk follows the start screen and 11 exhibit sections in the 18 December Alchemy wireframe. Vite builds the Vue components, HTML content, CSS and JavaScript into `dist/`. The exhibit uses the local snapshot of the [Glycerine publication](https://iaw.ardc-hdcl-sia-iaw.cloud.edu.au/publications/image-sets/01m8z41ahsatde9nfsewasb9bz).
+
+## Publish a content change
+
+1. Open [the content folder](https://github.com/Systemik-Solutions/Alchemy/tree/main/src/content). Choose `intro.html` for the start screen or `01.html` through `11.html` for an exhibit section.
+2. Click the pencil to edit. Keep the comment at the top, including the quotes around the title and panel label. Edit the HTML below it.
+3. Commit to `main`, or merge a pull request into `main`. GitHub Actions rebuilds the exhibit on every push to this branch.
+4. Check [Publish Alchemy to GitHub Pages](https://github.com/Systemik-Solutions/Alchemy/actions/workflows/deploy-pages.yml). When the deploy job succeeds, refresh [the public site](https://systemik-solutions.github.io/Alchemy/).
+
+GitHub Pages uses GitHub Actions as its publishing source. Only the Vite output in `dist/` is deployed. To retry without editing a file, open the workflow and select **Run workflow** on `main`. The offline kiosk has a separate manual build.
 
 ## Preview and build
 
@@ -21,7 +32,7 @@ Edit `src/content/intro.html` for the start screen and `src/content/01.html` thr
 
 The opening screen displays the title and “Tap to explore”. Its introductory paragraph uses `class="visually-hidden"` so screen readers can read it. Remove that class to show the paragraph on screen. The artwork selection borders and initial image sizes are defined in `src/exhibition.js` using the dimensions of the Figma frames.
 
-To enable the browser editor, connect the repository to Pages CMS. It reads `.pages.yml` to expose the start screen and each segment. Every save becomes a commit. Deploy a new Vite build to update the staff preview. The **Build kiosk update** action creates the portable kiosk archive from the selected branch.
+To enable the browser editor, connect the repository to Pages CMS. It reads `.pages.yml` to expose the start screen and each segment. When a CMS edit reaches `main`, the same publishing workflow updates the public site.
 
 ## Annotation popups
 
@@ -31,6 +42,6 @@ To check the layout, open Panels 7–8 and tap the speech bubble. Scroll inside 
 
 ## Package for the kiosk
 
-Run `npm run package:kiosk` to create a ZIP for the current platform in `release/`. The GitHub Actions workflow builds archives for Windows x64 and Apple Silicon. Download them from the completed run’s **Artifacts** section. Extract the entire ZIP before starting the app. Keep the Windows executable with the files next to it.
+Run `npm run package:kiosk` to create a ZIP for the current platform in `release/`. The manual **Build kiosk update** workflow builds archives for Windows x64 and Apple Silicon. Download them from the completed run’s **Artifacts** section. Extract the entire ZIP before starting the app. Keep the Windows executable with the files next to it.
 
 The local IIIF snapshot includes the publication’s full-resolution canvases and 38 annotations. Refresh it with `node scripts/sync-iiif.mjs` while connected. The export shows an unavailable-media message if a linked supporting image cannot be fetched and preserves the original hosted-video link for online viewing. Artwork credit from the publication is © Wendy Whiteley/Copyright Agency. The work is in the collection of the Art Gallery of New South Wales.
