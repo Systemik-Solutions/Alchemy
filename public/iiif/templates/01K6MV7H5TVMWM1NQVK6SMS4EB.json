@@ -1,0 +1,111 @@
+{
+  "@context": "https://w3id.org/iaw/data/publications/annotation-template/context",
+  "id": "https://w3id.org/iaw/data/publications/annotation-template/01K6MV7H5TVMWM1NQVK6SMS4EB",
+  "type": "AnnotationTemplate",
+  "name": "Standard",
+  "description": "A general-purpose template for annotations, suitable for most use cases. It includes fields for descriptive text, references, attribution, and dates.",
+  "definedField": [
+    {
+      "id": "https://w3id.org/iaw/data/publications/annotation-template/01K6MV7H5TVMWM1NQVK6SMS4EB/field/1",
+      "type": "AnnotationField",
+      "name": "Title",
+      "description": "A short label or name for the annotation.",
+      "format": "text",
+      "valueRequired": true,
+      "hideLabel": true,
+      "hidden": true
+    },
+    {
+      "id": "https://w3id.org/iaw/data/publications/annotation-template/01K6MV7H5TVMWM1NQVK6SMS4EB/field/2",
+      "type": "AnnotationField",
+      "name": "Description",
+      "description": "A detailed explanation or commentary about the annotated area.",
+      "format": "long_text",
+      "hideLabel": true,
+      "allowHtml": true
+    },
+    {
+      "id": "https://w3id.org/iaw/data/publications/annotation-template/01K6MV7H5TVMWM1NQVK6SMS4EB/field/3",
+      "type": "AnnotationField",
+      "name": "Link",
+      "description": "A URL or reference to related external content.",
+      "format": "link",
+      "multipleValues": true
+    },
+    {
+      "id": "https://w3id.org/iaw/data/publications/annotation-template/01K6MV7H5TVMWM1NQVK6SMS4EB/field/5",
+      "type": "AnnotationField",
+      "name": "Note",
+      "description": "Additional remarks, internal comments, or bibliography information related to the annotation.",
+      "format": "long_text",
+      "multipleValues": true,
+      "hideLabel": true
+    },
+    {
+      "id": "https://w3id.org/iaw/data/publications/annotation-template/01K6MV7H5TVMWM1NQVK6SMS4EB/field/6",
+      "type": "AnnotationField",
+      "name": "Attribution",
+      "description": "The source or contributor of the annotation or referenced content.",
+      "format": "text"
+    },
+    {
+      "id": "https://w3id.org/iaw/data/publications/annotation-template/01K6MV7H5TVMWM1NQVK6SMS4EB/field/7",
+      "type": "AnnotationField",
+      "name": "Date",
+      "description": "The relevant date for the annotation or depicted content.",
+      "format": "date",
+      "defaultValue": "current"
+    }
+  ],
+  "settings": {
+    "id": "https://w3id.org/iaw/data/publications/annotation-template/01K6MV7H5TVMWM1NQVK6SMS4EB/settings",
+    "type": "AnnotationTemplateSettings",
+    "titleMask": "{Title}",
+    "structure": [
+      {
+        "id": "https://w3id.org/iaw/data/publications/annotation-template/01K6MV7H5TVMWM1NQVK6SMS4EB/group/1",
+        "type": "ItemList",
+        "name": "About",
+        "itemListElement": [
+          {
+            "id": "https://w3id.org/iaw/data/publications/annotation-template/01K6MV7H5TVMWM1NQVK6SMS4EB/field/1",
+            "type": "AnnotationField",
+            "name": "Title"
+          },
+          {
+            "id": "https://w3id.org/iaw/data/publications/annotation-template/01K6MV7H5TVMWM1NQVK6SMS4EB/field/2",
+            "type": "AnnotationField",
+            "name": "Description"
+          },
+          {
+            "id": "https://w3id.org/iaw/data/publications/annotation-template/01K6MV7H5TVMWM1NQVK6SMS4EB/field/3",
+            "type": "AnnotationField",
+            "name": "Link"
+          }
+        ]
+      },
+      {
+        "id": "https://w3id.org/iaw/data/publications/annotation-template/01K6MV7H5TVMWM1NQVK6SMS4EB/group/1",
+        "type": "ItemList",
+        "name": "Notes",
+        "itemListElement": [
+          {
+            "id": "https://w3id.org/iaw/data/publications/annotation-template/01K6MV7H5TVMWM1NQVK6SMS4EB/field/5",
+            "type": "AnnotationField",
+            "name": "Note"
+          },
+          {
+            "id": "https://w3id.org/iaw/data/publications/annotation-template/01K6MV7H5TVMWM1NQVK6SMS4EB/field/6",
+            "type": "AnnotationField",
+            "name": "Attribution"
+          },
+          {
+            "id": "https://w3id.org/iaw/data/publications/annotation-template/01K6MV7H5TVMWM1NQVK6SMS4EB/field/7",
+            "type": "AnnotationField",
+            "name": "Date"
+          }
+        ]
+      }
+    ]
+  }
+}

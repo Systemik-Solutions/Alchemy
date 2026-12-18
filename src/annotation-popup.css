@@ -1,0 +1,146 @@
+/* Scope the kiosk theme to the Glycerine image viewer. The reference viewer
+   is 2686 by 1680, with a 1120px card inset 57px from its right edge. */
+.viewer { container: artwork / size; }
+.viewer .anno-viewer-view { background: var(--paper) !important; }
+.viewer .anno-viewer-view + .p-dialog-mask {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 5.7cqh 2.12cqw 0;
+  align-items: flex-start;
+  justify-content: flex-end;
+  pointer-events: none;
+}
+
+.viewer .p-dialog-mask .p-dialog {
+  --card-gap: max(1.25rem, 4.05cqw);
+  --close-size: max(44px, 3cqw);
+  width: max(17rem, 41.7cqw) !important;
+  max-width: 100%;
+  max-height: 89cqh;
+  padding: max(1.125rem, 3.1cqw) var(--card-gap) var(--card-gap);
+  margin: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: max(14px, 1.94cqw);
+  background: #e4e4df;
+  box-shadow: none;
+  color: #000;
+  font: max(1rem, 1.303cqw)/1.4 Arial, sans-serif;
+  pointer-events: auto;
+  transform: none;
+}
+
+/* Keep the card still while the artwork moves into focus. */
+.viewer .p-dialog-mask .p-dialog-enter-active { transition: opacity 280ms ease-out var(--note-delay, 350ms); }
+.viewer .p-dialog-mask .p-dialog-leave-active {
+  transition: opacity 140ms ease-in;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .viewer .p-dialog-mask .p-dialog { transition: none; }
+}
+
+.viewer .p-dialog-mask .p-dialog:has(.gv-annotation-content img) { max-height: 81.4cqh; }
+.viewer .p-dialog :is(.p-dialog-header, .p-dialog-content, .p-tabview-panels) {
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  border-radius: 0;
+}
+.viewer .p-dialog .p-dialog-header {
+  gap: 0.6em;
+  align-items: flex-start;
+  margin-bottom: max(1.25rem, 2.2cqw);
+  pointer-events: none;
+}
+.viewer .p-dialog .p-dialog-title {
+  font: 700 max(1.125rem, 1.86cqw)/1.2 Arial, sans-serif;
+  overflow-wrap: anywhere;
+}
+.viewer .p-dialog .p-dialog-header .p-dialog-header-close {
+  position: relative;
+  width: var(--close-size);
+  height: var(--close-size);
+  margin-block: calc((max(1.35rem, 2.23cqw) - var(--close-size)) / 2);
+  margin-right: calc(1.6cqw - var(--close-size) / 2);
+  pointer-events: auto;
+  background: transparent;
+  color: #000;
+  box-shadow: none;
+}
+.viewer .p-dialog .p-dialog-header-close::before,
+.viewer .p-dialog .p-dialog-header-close::after {
+  content: '';
+  position: absolute;
+  width: max(1.4rem, 2.4cqw);
+  height: max(4px, .45cqw);
+  background: currentColor;
+  border-radius: 1em;
+  transform: rotate(45deg);
+}
+.viewer .p-dialog .p-dialog-header-close::after { transform: rotate(-45deg); }
+.viewer .p-dialog .p-dialog-header .p-dialog-header-close:focus { box-shadow: none; }
+.viewer .p-dialog .p-dialog-header .p-dialog-header-close:focus-visible { outline: 3px solid var(--accent); }
+.viewer .p-dialog .p-dialog-header .p-dialog-header-close:hover { background: #0000000d; color: #000; }
+
+/* This publication has one language. Keep additional tabs if a template uses them. */
+.viewer .p-dialog .p-dialog-header-close-icon,
+.viewer .p-dialog .p-dialog-footer,
+.viewer .p-dialog .formgrid:has(#anoLanguage),
+.viewer .p-dialog .p-tabview-nav-container:not(:has(.p-tabview-header ~ .p-tabview-header)) {
+  display: none;
+}
+.viewer .p-dialog .p-dialog-content {
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  overflow-wrap: anywhere;
+}
+/* Hint at the remaining text only when the body can scroll further. */
+@supports (animation-timeline: scroll(self)) {
+  .viewer .p-dialog .p-dialog-content {
+    mask-image: linear-gradient(black calc(100% - 1.6em), transparent);
+    mask-size: 100% calc(100% + 1.6em);
+    animation: more-annotation-content linear both;
+    animation-timeline: scroll(self);
+  }
+  @keyframes more-annotation-content {
+    0%, 90% { mask-position: bottom; }
+    100% { mask-position: top; }
+  }
+}
+.viewer .gv-annotation-content .p-component { font: inherit; }
+.viewer .gv-annotation-content .gv-field:last-child { margin-bottom: 0; }
+.viewer .gv-annotation-content p { margin: 0 0 1em; }
+.viewer .gv-annotation-content p:last-child { margin-bottom: 0; }
+.viewer .gv-annotation-content p:empty { display: none; }
+.viewer .gv-annotation-content img {
+  display: block;
+  width: 100%;
+  max-height: 57cqh;
+  object-fit: contain;
+  margin: 0 auto;
+}
+.viewer .gv-annotation-content img + p { margin-top: 1em; }
+.viewer .gv-annotation-content a { color: var(--accent); }
+
+@container artwork (width < 36rem) {
+  .viewer .anno-viewer-view + .p-dialog-mask {
+    padding: 0 3cqw 2cqh;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  .viewer .p-dialog-mask .p-dialog,
+  .viewer .p-dialog-mask .p-dialog:has(.gv-annotation-content img) {
+    /* Allow details near the bottom to travel above the card first. */
+    --note-delay: 550ms;
+    width: 100% !important;
+    max-height: 54cqh;
+    padding: 1rem 1.25rem;
+  }
+  .viewer .gv-annotation-content img { max-height: min(40cqh, 54cqh - 4.5rem); }
+  .viewer .p-dialog .p-dialog-header { margin-bottom: .75rem; }
+}

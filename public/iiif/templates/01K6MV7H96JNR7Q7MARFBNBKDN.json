@@ -1,0 +1,31 @@
+{
+  "@context": "https://w3id.org/iaw/data/publications/annotation-template/context",
+  "id": "https://w3id.org/iaw/data/publications/annotation-template/01K6MV7H96JNR7Q7MARFBNBKDN",
+  "type": "AnnotationTemplate",
+  "name": "Minimal",
+  "description": "A minimal template for quick or lightweight annotations, used for quick notes or simple remarks without additional detail.",
+  "definedField": [
+    {
+      "id": "https://w3id.org/iaw/data/publications/annotation-template/01K6MV7H96JNR7Q7MARFBNBKDN/field/10",
+      "type": "AnnotationField",
+      "name": "Comment",
+      "description": "A short note or remark about the annotated area.",
+      "format": "long_text",
+      "valueRequired": true,
+      "multipleValues": true,
+      "hideLabel": true,
+      "allowHtml": true
+    }
+  ],
+  "settings": {
+    "id": "https://w3id.org/iaw/data/publications/annotation-template/01K6MV7H96JNR7Q7MARFBNBKDN/settings",
+    "type": "AnnotationTemplateSettings",
+    "structure": [
+      {
+        "id": "https://w3id.org/iaw/data/publications/annotation-template/01K6MV7H96JNR7Q7MARFBNBKDN/field/10",
+        "type": "AnnotationField",
+        "name": "Comment"
+      }
+    ]
+  }
+}

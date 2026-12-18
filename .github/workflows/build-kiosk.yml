@@ -1,0 +1,41 @@
+name: Build kiosk update
+
+on:
+  workflow_dispatch:
+    inputs:
+      payload:
+        description: Pages CMS action context
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            arch: arm64
+          - os: windows-2025
+            arch: x64
+    runs-on: ${{ matrix.os }}
+    env:
+      ALCHEMY_KIOSK_ARCH: ${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm run package:kiosk
+      - uses: actions/upload-artifact@v7
+        with:
+          path: release/*.zip
+          if-no-files-found: error
+          archive: false

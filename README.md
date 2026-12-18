@@ -1,0 +1,36 @@
+# Alchemy kiosk
+
+The Vue kiosk follows the start screen and 11 exhibit sections in the 18 December Alchemy wireframe. Vite builds the Vue components, HTML content, CSS and JavaScript into `dist/`. The exhibit uses the local snapshot of the [Glycerine publication](https://iaw.ardc-hdcl-sia-iaw.cloud.edu.au/publications/image-sets/01m8z41ahsatde9nfsewasb9bz).
+
+## Preview and build
+
+Use Node 22.12 or newer in the Node 22 line, or Node 24 or newer.
+
+```sh
+npm ci
+npm run dev
+npm run build
+npm run preview
+```
+
+Host the contents of `dist/` on your staff preview server. Run `npm run kiosk` to open the app locally in Electron, or `npm run kiosk -- --preview` for a windowed preview. Press Ctrl+Alt+Q on Windows or Command+Option+Q on Mac to exit the kiosk.
+
+## Edit the exhibit
+
+Edit `src/content/intro.html` for the start screen and `src/content/01.html` through `11.html` for the numbered art sections. Each file has a title and optional panel label in an HTML comment at the top, followed by the HTML copy. The Vue layout and shared styles are in `src/App.vue` and `src/styles.css`. Interpretive drafts based on the annotations need curatorial review.
+
+The opening screen displays the title and “Tap to explore”. Its introductory paragraph uses `class="visually-hidden"` so screen readers can read it. Remove that class to show the paragraph on screen. The artwork selection borders and initial image sizes are defined in `src/exhibition.js` using the dimensions of the Figma frames.
+
+To enable the browser editor, connect the repository to Pages CMS. It reads `.pages.yml` to expose the start screen and each segment. Every save becomes a commit. Deploy a new Vite build to update the staff preview. The **Build kiosk update** action creates the portable kiosk archive from the selected branch.
+
+## Annotation popups
+
+The kiosk uses Glycerine's own dialog and content. Adjust the card, typography and close button in `src/annotation-popup.css`. The selected outline and final framing are handled in `src/annotation-popup.js`. The zoom timing and path are in `src/annotation-zoom.js`. Dragging, pinching or scrolling on the artwork interrupts the zoom. The kiosk skips the animation when the device requests reduced motion. Two manuscript annotations use the display title “Working Notes” in the kiosk. Untitled entries fall back to “Archival material”. The original IIIF text and images remain in the local snapshot.
+
+To check the layout, open Panels 7–8 and tap the speech bubble. Scroll inside the card to read the transcript. Tap the X or outside the card, or press Escape, to return to the previous view. The portrait beside the bubble opens a text annotation for William Blake.
+
+## Package for the kiosk
+
+Run `npm run package:kiosk` to create a ZIP for the current platform in `release/`. The GitHub Actions workflow builds archives for Windows x64 and Apple Silicon. Download them from the completed run’s **Artifacts** section. Extract the entire ZIP before starting the app. Keep the Windows executable with the files next to it.
+
+The local IIIF snapshot includes the publication’s full-resolution canvases and 38 annotations. Refresh it with `node scripts/sync-iiif.mjs` while connected. The export shows an unavailable-media message if a linked supporting image cannot be fetched and preserves the original hosted-video link for online viewing. Artwork credit from the publication is © Wendy Whiteley/Copyright Agency. The work is in the collection of the Art Gallery of New South Wales.

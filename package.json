@@ -1,0 +1,30 @@
+{
+  "name": "alchemy-kiosk",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "electron/main.cjs",
+  "engines": {
+    "node": "^22.12.0 || >=24.0.0"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "kiosk": "npm run build && node electron/launch.mjs",
+    "package:kiosk": "npm run build && node electron/package.mjs"
+  },
+  "dependencies": {
+    "dompurify": "^3.3.0",
+    "glycerine-viewer": "2.2.0",
+    "primevue": "3.26.1",
+    "vue": "^3.5.0",
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@electron/packager": "^20.3.0",
+    "@vitejs/plugin-vue": "^6.1.1",
+    "electron": "45.2.2",
+    "vite": "^8.4.4"
+  }
+}

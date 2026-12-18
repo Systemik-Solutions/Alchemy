@@ -1,0 +1,48 @@
+content:
+  - name: introduction
+    label: Start screen
+    type: file
+    path: src/content/intro.html
+    format: yaml-frontmatter
+    delimiters: ["<!--", "-->"]
+    operations: false
+    fields:
+      - name: title
+        label: Exhibit title
+        type: string
+        required: true
+      - name: body
+        label: Introduction
+        type: rich-text
+        options:
+          format: html
+
+  - name: segments
+    label: Exhibit segments
+    type: collection
+    path: src/content
+    filename: "{primary}.html"
+    format: yaml-frontmatter
+    delimiters: ["<!--", "-->"]
+    subfolders: false
+    exclude: [intro.html]
+    operations: false
+    fields:
+      - name: title
+        label: Segment title
+        type: string
+        required: true
+      - name: panels
+        label: Panel label
+        type: string
+        required: true
+      - name: body
+        label: Interpretation
+        type: rich-text
+        options:
+          format: html
+
+actions:
+  - name: build-kiosk
+    label: Build kiosk update
+    workflow: build-kiosk.yml
